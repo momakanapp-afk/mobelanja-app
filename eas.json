@@ -1,18 +1,22 @@
 {
   "cli": {
-    "version": ">= 10.0.0"
+    "version": ">= 12.0.0",
+    "appVersionSource": "remote"
   },
   "build": {
-    "development": {
-      "developmentClient": true,
-      "distribution": "internal"
+    "production": {
+      "android": {
+        "buildType": "app-bundle"
+      },
+      "autoIncrement": true
     },
-    "preview": {
+    "preview_apk": {
       "distribution": "internal",
       "android": {
-        "buildType": "apk"
-      }
-    },
-    "production": {}
+        "buildType": "apk",
+        "gradleCommand": ":app:assembleRelease"
+      },
+      "autoIncrement": true
+    }
   }
 }

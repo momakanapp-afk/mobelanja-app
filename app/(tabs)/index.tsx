@@ -6,7 +6,7 @@ import useProducts from '@/hooks/useProducts';
 import { useApi } from '@/lib/api';
 import { LsToko, Product } from '@/types';
 import { Ionicons } from '@expo/vector-icons';
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   FlatList, Image,
   Text,
@@ -68,49 +68,39 @@ const MarketScreen = () =>
   }
   
   // Parameter adalah masing2 item dalam array list {item}
-  const renderToko = ({item}:{item:LsToko}) => (
-  <TouchableOpacity
-    key={item._id}
-    onPress={() => setSelectedCategory(item._id)}
-  >
-    <View className={`mr-4 p-2 items-center rounded-xl justify-center border-2
-      ${selectedCategory===item._id ? "border-primary bg-primary/25" : 
-        "border-surface bg-surface"}`}
+  const renderToko = useCallback ( ({item}:{item:LsToko}) => {
+    const isSelected = selectedCategory===item._id
+    return ( <TouchableOpacity
+      key={item._id}
+      onPress={() => setSelectedCategory(item._id)}
     >
-      <Image source={{uri:item.image}} className="size-20 mb-1 rounded-full" resizeMode="cover" />
-      <Text className={`text-sm text-center leading-tight 
-       ${selectedCategory===item._id ? 'text-[#faa96f]' : 'text-text-primary' } `}
-      > {item.name}
-      </Text> 
-    </View>
-  </TouchableOpacity> 
-  );
-
-  const renderHeader = () => (
-    <View className='flex-row'>
-      <TouchableOpacity 
-      className='items-center mr-3 mt-4 p-2'
-      onPress={() => setSelectedCategory('All')}
+      <View className={`mr-4 p-2 items-left rounded-xl border-2 
+      max-w-[150px]  h-[50px] flex-row items-center 
+        ${isSelected ? "border-primary bg-primary/25" : 
+          "border-surface bg-surface"}`}
       >
-        <Ionicons name='grid-outline' size={45} 
-        color={selectedCategory==='All' ? '#ff7f23' : '#E3D3CC'} />
-        <Text className={`${selectedCategory==='All' ? 
-          'text-primary' : 'text-text-primary'} text-sm mt-2`}>
-          Semua Toko
-        </Text>
-      </TouchableOpacity>
-      <View className='flex-1'>
-        <FlatList
-          data={dataprod?.tlist}
-          renderItem={renderToko}
-          keyExtractor={(item) => item._id}
-          horizontal={true} 
-          showsHorizontalScrollIndicator={false}
-          contentContainerClassName='mb-2'
-        />
+        <Image source={{uri:item.image}} className="size-10 mb-1 rounded-full" resizeMode="cover" />
+        <Text className={`text-sm leading-tight ml-2 
+        ${isSelected ? 'text-[#faa96f]' : 'text-text-primary' } `}
+        numberOfLines={2}
+        >{item.name}
+        </Text> 
       </View>
-    </View>
-  );
+    </TouchableOpacity> 
+  )},[selectedCategory] );
+
+  const refListToko = useRef<FlatList<any>>(null);
+  const scrollToIndex = (idx:number) => {
+    if (idx < 1) return;
+    refListToko.current?.scrollToIndex({
+      index: idx,
+      animated: true,
+    });
+  };
+
+  // const renderHeader = () => (
+    
+  // );
 
   const clearText = () => {
     setSearchQuery('');
@@ -119,7 +109,7 @@ const MarketScreen = () =>
   // ADD TO CART HANDLE
   const toast = useToast();
   const masuKeranjang = (barang:string) => {
-    toast.success('Telah ditambahkan ke keranjang belanja', {
+    toast.success('Ditambah ke keranjang belanja', {
       title: barang,
       duration: 3500,
     });
@@ -155,12 +145,6 @@ const MarketScreen = () =>
             <Text className="text-primary text-xl font-bold mt-2">Belanja</Text>
           </View>
           
-          {/* <TouchableOpacity 
-            className="bg-surface p-2 rounded-full" activeOpacity={0.7}
-            onPress={()=>{}}
-          >
-            <Ionicons name="add-outline" size={24} color={"#fff"} />
-          </TouchableOpacity> */}
         </View>
       </View>  
 
@@ -181,11 +165,45 @@ const MarketScreen = () =>
         )}
       </View>
 
+      {/* LIST TOKO HORIZONTAL */}
+    <View className='flex-row'>
+      <TouchableOpacity
+        onPress={() => setSelectedCategory('All')}
+        className='ml-2'
+      >
+        <View className={`mr-4 p-2 items-center rounded-xl justify-center border-2 
+        w-[100px] h-[50px] flex-row
+          ${selectedCategory==='All' ? "border-primary bg-primary/25" : 
+            "border-surface bg-surface"}`}
+        >
+          <Ionicons name='grid' size={24} color={selectedCategory==='All' ? '#faa96f' : '#E3D3CC'} />
+          <Text className={`text-sm text-left leading-tight ml-2
+          ${selectedCategory==='All' ? 'text-[#faa96f]' : 'text-text-primary' } `}
+          numberOfLines={2}
+          >Semua
+          </Text> 
+        </View>
+      </TouchableOpacity> 
+      
+      <View className='flex-1'>
+        <FlatList
+          ref={refListToko}
+          data={dataprod?.tlist}
+          renderItem={renderToko}
+          keyExtractor={(item) => item._id}
+          horizontal={true} 
+          showsHorizontalScrollIndicator={false}
+          contentContainerClassName='mb-2'
+          extraData={selectedCategory}
+        />
+      </View>
+    </View>
+
       <ProductsGrid 
         products={displayProd ?? []}
         isLoading={isLoading}
         isError = {isError} 
-        header={renderHeader}
+        // header={renderHeader}
         handleAddToCart={handleAddToCart}
         isAddingToCart={isAddingToCart}
       />

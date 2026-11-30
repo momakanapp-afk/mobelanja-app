@@ -52,8 +52,7 @@ const ScreenDaftarBarang = () => {
   const handleHapusGambar = (idImg:string) => {
     let itemDihapus = listImgProd.filter( (item) => item.id === idImg );
     setListImgProd((prev) => prev.filter((item) => item.id !== idImg));
-    // Tampung gambar dihapus 
-    // pertahankan originalitas record images di Form
+    // Tampung gambar dihapus pertahankan originalitas record images di Form
     listImgDeleted.current.push(itemDihapus[0].imgurl);
   }
   const handleHapusList = (productId: string, productName: string) => {

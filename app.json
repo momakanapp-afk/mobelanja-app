@@ -2,31 +2,31 @@
   "expo": {
     "name": "MoBelanja",
     "slug": "mobelanja",
-    "version": "1.0.0",
+    "jsEngine": "hermes",
+    "version": "1.0.4",
     "orientation": "portrait",
-    "icon": "./assets/images/icon_mo-splash.png",
+    "icon": "./assets/images/ico_app.png",
     "scheme": "mobelanja",
     "userInterfaceStyle": "automatic",
     "backgroundColor": "#121212",
-    "ios": {
-      "supportsTablet": true
-    },
     "android": {
+      "package": "com.momakanapp.mobelanja",
+      "versionCode": 2,
+      "jsEngine": "hermes",
       "adaptiveIcon": {
         "backgroundColor": "#1B1818",
-        "foregroundImage": "./assets/images/icon_mo-splash.png",
-        "backgroundImage": "./assets/images/icon_mo-splash.png",
+        "foregroundImage": "./assets/images/ico_app.png",
+        "backgroundImage": "./assets/images/ico_app.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
       "permissions": [
         "android.permission.RECORD_AUDIO"
-      ],
-      "package": "com.momakanapp.mobelanja"
+      ]
     },
     "web": {
       "output": "static",
-      "favicon": "./assets/images/icon_mo-splash.png",
+      "favicon": "./assets/images/ico_app.png",
       "bundler": "metro"
     },
     "plugins": [

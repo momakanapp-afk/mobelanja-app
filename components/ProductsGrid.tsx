@@ -2,6 +2,7 @@ import { formatRupiah } from "@/lib/utils";
 import { Product } from "@/types";
 import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
+import { router } from "expo-router";
 import {
   ActivityIndicator,
   FlatList,
@@ -16,10 +17,10 @@ interface ProductsGridProps {
   products: Product[];
   isAddingToCart: string;
   handleAddToCart: (prodId:string,prodName:string)=>void;
-  header: () => React.ReactElement;
+  // header: () => React.ReactElement;
 }
 
-const ProductsGrid = ({ products, isLoading, isError, header, 
+const ProductsGrid = ({ products, isLoading, isError, 
   isAddingToCart,handleAddToCart,
 }: ProductsGridProps) => 
 {
@@ -30,7 +31,7 @@ const ProductsGrid = ({ products, isLoading, isError, header,
         className="bg-surface rounded-3xl overflow-hidden mb-3"
         style={{ width: "48%" }}
         activeOpacity={0.5}
-        // onPress={() => router.push(`/product/${product._id}`)}
+        onPress={() => router.push(`/product/${product._id}`)}
       >
         {/* GAMBAR PRODUK */}
         <View className="relative">
@@ -41,7 +42,8 @@ const ProductsGrid = ({ products, isLoading, isError, header,
             style={{height:140,width:"auto"}}
           />
         </View>
-
+        
+        {/* NAMA TOKO */}
         <View className="p-3">
           <View className="flex-row">
             <Ionicons name="storefront" size={14} color='#E3D3CC' />
@@ -116,7 +118,7 @@ const ProductsGrid = ({ products, isLoading, isError, header,
       columnWrapperStyle={{ justifyContent: "space-between" }}
       showsVerticalScrollIndicator={false}
       ListEmptyComponent={NoProductsFound}
-      ListHeaderComponent = {header}
+      // ListHeaderComponent = {header}
       contentContainerStyle = {{paddingBottom:250}}
       contentContainerClassName="px-2"
     />

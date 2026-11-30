@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 import { FlatList } from 'react-native-gesture-handler';
 import useToast, { ToastContainer } from 'rn-toastify';
+import SafeScreen from './SafeScreen';
 
 
 export interface PropInputProdModal {
@@ -155,13 +156,14 @@ const InputProductModal = (
     }
     // Kosongkan filter upload
     imgUploaded.current = [];
+    imgToUpload.current = [];
     const imagesOri = FormProduct.images;
     // Cek image yang belum diupload dari ListImg
     ListImg.forEach((item,idx)=>{
       if (imagesOri.includes(item.imgurl)===false) {
         imgToUpload.current.push(item.imgurl);
       }
-    })
+    });
     // Toast Save
     setMytoastvisible(true);
     setMytoastmsg("Proses menyimpan");
@@ -200,10 +202,9 @@ const InputProductModal = (
     behavior={Platform.OS === "ios" ? "padding" : "height"}
     style={{flex:1}}
   >
-    <View className='flex-1 bg-background'>
-
+    <SafeScreen>
       {/* HEADER */}
-      <View className="px-6 py-5 border-b border-surface flex-row 
+      <View className="px-6 py-3 border-b border-surface flex-row 
       items-center justify-between">
         <Text className="text-primary text-xl font-bold">
           Input Barang
@@ -356,7 +357,7 @@ const InputProductModal = (
         onHide={()=>{setMytoastvisible(false)}}
       />
       <ToastContainer maxVisible={3} />
-    </View>
+    </SafeScreen>
   </KeyboardAvoidingView>
   </Modal>
   

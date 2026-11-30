@@ -38,14 +38,14 @@ const TabsLayout = () => {
         name='index' 
         options={{
           title: 'Belanja',
-          tabBarIcon: ({color,size}) => <Ionicons name="bag-handle-sharp" size={28} color={color} />
+          tabBarIcon: ({color}) => <Ionicons name="bag-handle-sharp" size={28} color={color} />
         }}
       />
       <Tabs.Screen 
         name='cart' 
         options={{
           title: 'Keranjang',
-          tabBarIcon: ({color,size}) => <Ionicons name="cart" size={32} color={color} />
+          tabBarIcon: ({color}) => <Ionicons name="cart" size={32} color={color} />
         }}
       />
       <Tabs.Screen 
@@ -59,7 +59,7 @@ const TabsLayout = () => {
         name='shop' 
         options={{
           title: 'Jualan',
-          tabBarIcon: ({color,size}) => <Ionicons name="storefront" size={30} color={color} />
+          tabBarIcon: ({color}) => <Ionicons name="storefront" size={30} color={color} />
         }}
       />
 
