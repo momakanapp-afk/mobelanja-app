@@ -62,12 +62,11 @@ function useProtectedRoute() {
 
 // 3. Inner Layout Component
 function InitialLayout() {
-  const { isLoaded } = useAuth();
 
   // Panggil fungsi pengarah/proteksi rute
   useProtectedRoute();
 
-  return ( 
+  return (
     <GestureHandlerRootView style={{flex:1}}>
       <Stack screenOptions={{ 
         headerShown: false ,
