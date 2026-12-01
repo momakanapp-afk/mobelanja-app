@@ -43,13 +43,6 @@ const AuthScreen = () => {
 
       </View>
 
-      <Text className="text-center text-gray-500 text-xs leading-4 mt-6 px-8">
-        Dengan Mendaftar berarti anda setuju dengan  <Text className="text-blue-500">Ketentuan</Text>
-        {" dan "}
-        <Text className="text-blue-500">Kebijakan Privasi Kami</Text>
-        {", termasuk "}
-        <Text className="text-blue-500">Penggunaan Cookie</Text>
-      </Text>
     </View>
 
   )

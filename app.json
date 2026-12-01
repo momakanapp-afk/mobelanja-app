@@ -3,7 +3,6 @@
     "name": "MoBelanja",
     "slug": "mobelanja",
     "jsEngine": "hermes",
-    "version": "1.0.4",
     "orientation": "portrait",
     "icon": "./assets/images/ico_app.png",
     "scheme": "mobelanja",
@@ -11,7 +10,7 @@
     "backgroundColor": "#121212",
     "android": {
       "package": "com.momakanapp.mobelanja",
-      "versionCode": 2,
+      "versionCode": 3,
       "jsEngine": "hermes",
       "adaptiveIcon": {
         "backgroundColor": "#1B1818",
