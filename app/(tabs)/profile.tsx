@@ -6,14 +6,14 @@ import useProfileImage from "@/hooks/useProfileImage";
 import { useAuth, useUser } from "@clerk/expo";
 import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
-import { router } from "expo-router";
+import { router, useRouter } from "expo-router";
 import React, { useEffect, useState } from "react";
-import { Modal, ScrollView, Text, TouchableOpacity, View } from "react-native";
+import { ActivityIndicator, Modal, ScrollView, Text, TouchableOpacity, View } from "react-native";
 import Gallery from 'react-native-awesome-gallery';
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 
 const MENU_ITEMS = [
-  { id: 1, icon: "person-outline", title: "Ubah Profil", color: "#3babf6", action: "/profile-detail" },
+  { id: 1, icon: "person-outline", title: "Update Profil", color: "#3babf6", action: "/profile-detail" },
   { id: 2, icon: "newspaper-outline", title: "Daftar Transaksi", color: "#10B981", action: "/orders" },
   { id: 3, icon: "location-outline", title: "Alamat Kirim", color: "#F59E0B", action: "/addresses" },
   { id: 4, icon: "ticket-outline", title: "Kupon Diskon", color: "#b91010", action: "/voucher" },
@@ -23,6 +23,7 @@ const ProfileScreen = () =>
 {
   const { signOut } = useAuth();
   const { user } = useUser();
+  const { isLoaded, isSignedIn } = useAuth();
 
   const handleMenuPress = (action: (typeof MENU_ITEMS)[number]["action"]) => {
     router.push(action);
@@ -94,6 +95,17 @@ const ProfileScreen = () =>
       })()
     }
   },[imagePicked])
+
+  /**
+   * INGAT !!!!
+   * Letakkan UI yang bersifat blok/mengganti UI utama karena state tertentu 
+   * di POSISI PALING BAWAH 
+   */
+  if (!isLoaded)  return <LoadingUI />;
+  if ( isLoaded && !isSignedIn) {
+    return <Mustlogin />;
+  }
+
 
   return (
     <SafeScreen>
@@ -178,7 +190,7 @@ const ProfileScreen = () =>
 
               <View className="flex-1 ml-4"> 
                 <Text className="text-text-primary text-xl font-bold mb-1">
-                  {usertbl?.name ? usertbl.name : user?.firstName+' '+user?.lastName}
+                  {usertbl?.name ? usertbl.name : user?.firstName}
                 </Text>
                 {/* TAMPILKAN KOTA */}
                 {usertbl?.kotakab ? (
@@ -258,31 +270,38 @@ const ProfileScreen = () =>
 
 export default ProfileScreen;
 
-// REACT NATIVE IMAGE VS EXPO IMAGE:
 
-// React Native Image (what we have used so far):
-// import { Image } from "react-native";
-//
-// <Image source={{ uri: url }} />
+function LoadingUI() {
+  return (
+    <View className="flex-1 bg-background items-center justify-center">
+      <ActivityIndicator size="large" color="#00D9FF" />
+      <Text className="text-text-secondary mt-4">Memuat keranjang belanja</Text>
+    </View>
+  );
+}
+function Mustlogin() {
+  const router = useRouter();
+  return (
+    <View className="flex-1 bg-background">
+      <View className="flex-1 items-center justify-center px-6">
+        <Ionicons name="person-circle-outline" size={80} color="#666" />
+        <Text className="text-text-primary font-semibold text-xl mt-4">
+        Masuk untuk Melanjutkan</Text>
+        <Text className="text-text-secondary text-center mt-2">
+          Masuk (login) untuk mengakses profil
+        </Text>
 
-// Basic image component
-// No built-in caching optimization
-// Requires source={{ uri: string }}
-
-// Expo Image (from expo-image):
-// import { Image } from "expo-image";
-
-// <Image source={url} />
-
-// Caching - automatic disk/memory caching
-// Placeholder - blur hash, thumbnail while loading
-// Transitions - crossfade, fade animations
-// Better performance - optimized native rendering
-// Simpler syntax: source={url} or source={{ uri: url }}
-// Supports contentFit instead of resizeMode
-
-// Example with expo-image:
-// <Image   source={user?.imageUrl}  placeholder={blurhash}  transition={200}  contentFit="cover"  className="size-20 rounded-full"/>
-
-// Recommendation: For production apps, expo-image is better — faster, cached, smoother UX.
-// React Native's Image works fine for simple cases though.
+          <TouchableOpacity
+            className="mx-10 px-20 mb-3 mt-16 bg-surface rounded-2xl py-4 flex-row 
+            items-center justify-center border-2 border-red-500/20"
+            activeOpacity={0.8} onPress={()=>{
+              router.push("/sign-in");
+            }} 
+          >
+            <Ionicons name="log-out-outline" size={28} color="#ff7f23" />
+            <Text className="text-primary text-xl font-bold ml-3">Masuk</Text>
+          </TouchableOpacity>
+      </View>
+    </View>
+  );
+}

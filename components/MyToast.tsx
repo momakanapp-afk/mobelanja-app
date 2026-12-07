@@ -7,6 +7,7 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
 
 interface ToastProps {
   message: string;
@@ -36,7 +37,7 @@ export const MyToast: React.FC<ToastProps> = ({
         },
         (finished) => {
           if (finished && typeof onHide === 'function') {
-            onHide();
+            scheduleOnRN(onHide);
           }
         }
       );

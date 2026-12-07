@@ -1,28 +1,31 @@
-import OrderSummary from "@/components/OrderSummary";
 import SafeScreen from "@/components/SafeScreen";
 import TextInputCart from "@/components/TextInputCart";
 import useCart from "@/hooks/useCart";
 import { useApi } from "@/lib/api";
 import { formatRupiah } from "@/lib/utils";
 import { CartItem } from "@/types";
+import { useAuth } from "@clerk/expo";
 import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
+import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, ScrollView, Text, TouchableOpacity, View } from "react-native";
 import { ToastContainer } from "rn-toastify";
 
+
+
 // +++++++++ MAIN SCREEN EXPORT
 const CartScreen = () => {
   
-  const api = useApi();
+  const { isLoaded, isSignedIn } = useAuth();
   const {cart,isLoading,isError,isAddingToCart,syncCart,inSyncProcess
-  } = useCart()
-
+  } = useCart();
   const[CartItems,setCartItems] = useState<CartItem[]>();
-
 
   // const { addresses } = useAddresses();
   // const [addressModalVisible, setAddressModalVisible] = useState(false);
+
+  const api = useApi();
 
   // render ulang saat invalidate addToCart terpicu
   useEffect(()=>{
@@ -41,11 +44,7 @@ const CartScreen = () => {
     if (CartItems) syncCart(CartItems)
   },[total]);
 
-
   const jmlTotal = CartItems?.length ?? 0
-
-  const shipping = 0
-  const tax = 0
 
   // Dynamic event kiriman kontrol TextInputCart
   const handleDynEvent = (ev:string, pid:string, qty:number)=>{
@@ -78,10 +77,26 @@ const CartScreen = () => {
     .filter((item) => item.product._id !== prodId));
   }
  
+  /**
+   * INGAT !!!!
+   * Letakkan UI yang bersifat blok/mengganti UI utama karena state tertentu 
+   * di POSISI PALING BAWAH persis diatas return utama untuk menghindari 
+   * prev - next render error
+   */
+  if (!isLoaded)  return <LoadingUI />;
+  if ( isLoaded && !isSignedIn) {
+    return <Mustlogin />;
+  }
   if (isLoading) return <LoadingUI />;
-  if (isError) return <ErrorUI />;
+  if (isError) {
+    return <ErrorUI />;
+  }
   if (CartItems===undefined) return <EmptyUI />;
   if (CartItems.length === 0) return <EmptyUI />;
+  
+  
+
+
 
   return (
     <SafeScreen>
@@ -154,12 +169,6 @@ const CartScreen = () => {
           })}
         </View>
 
-        <OrderSummary 
-          subtotal={total} 
-          shipping={shipping} 
-          tax={tax} 
-          total={total} 
-        />
       </ScrollView>
 
       <View
@@ -240,6 +249,34 @@ function EmptyUI() {
     </View>
   );
 }
+
+function Mustlogin() {
+  const router = useRouter();
+  return (
+    <View className="flex-1 bg-background">
+      <View className="flex-1 items-center justify-center px-6">
+        <Ionicons name="cart-outline" size={80} color="#666" />
+        <Text className="text-text-primary font-semibold text-xl mt-4">
+        Masuk untuk Melanjutkan</Text>
+        <Text className="text-text-secondary text-center mt-2">
+          Masuk (login) untuk mulai berbelanja
+        </Text>
+
+          <TouchableOpacity
+            className="mx-10 px-20 mb-3 mt-16 bg-surface rounded-2xl py-4 flex-row 
+            items-center justify-center border-2 border-red-500/20"
+            activeOpacity={0.8} onPress={()=>{
+              router.push("/sign-in");
+            }} 
+          >
+            <Ionicons name="log-out-outline" size={28} color="#ff7f23" />
+            <Text className="text-primary text-xl font-bold ml-3">Masuk</Text>
+          </TouchableOpacity>
+      </View>
+    </View>
+  );
+}
+
 
 export default CartScreen;
 

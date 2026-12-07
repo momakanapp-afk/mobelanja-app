@@ -14,7 +14,7 @@ const useProducts = () => {
     },
   });
 
-  return result;
+  return result; 
 }
 
 export default useProducts;

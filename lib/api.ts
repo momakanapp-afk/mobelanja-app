@@ -4,14 +4,18 @@ import { useEffect } from "react";
 
 /**
  * Simulator hanya membaca IP PC dan tanpa https
- * Jangan Samakan PORT dengan PORT dari emulator expo (exp://...:8081) 
+ * JANGAN SAMAKAN PORT ! dengan PORT dari emulator expo (exp://...:8081) 
  * Karena akan membuat Expo Go tidak bisa dibuka (bentrok PORT)
+ * API_URL dimasukkan dalam .env dibawah hanya preview saja
  */
 
 
 // const API_URL = "http://192.168.8.111:8114";
-const API_URL = "http://10.52.125.78:8114";
+// const API_URL = "http://10.52.125.78:8114";
 // const API_URL = "https://mobelanja.metaklik.web.id";
+
+const API_URL = process.env.EXPO_PUBLIC_API_URL;
+
 
 const api = axios.create({
   baseURL: API_URL,
