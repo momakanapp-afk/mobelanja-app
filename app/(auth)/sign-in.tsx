@@ -2,6 +2,7 @@ import { useLocalConf } from '@/hooks/useLocalConf';
 import useSocialAuth from '@/hooks/useSocialAuth';
 import { useWarmUpBrowser } from '@/hooks/useWarmUpBrowser';
 import { useClerk, useSignIn } from '@clerk/expo';
+import type { SignInSecondFactor } from '@clerk/expo/types';
 import { useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import {
@@ -17,6 +18,8 @@ export interface fkonf {
   pww: string;
 }
 
+type EmailCodeSecondFactor = Extract<SignInSecondFactor, { strategy: 'email_code' }>;
+
 const AuthScreen = () => {
   
   useWarmUpBrowser();
@@ -26,11 +29,53 @@ const AuthScreen = () => {
   const { signIn } = useSignIn();
   const { setActive } = useClerk();
 
-  const {getVari}  = useLocalConf();
+  const {getVari,setVari}  = useLocalConf();
   
   const [vemail,setVemail] = useState("");
   const [vpww,setVpww] = useState("");
   const [ procLogin, setprocLogin ] = useState(false);
+
+  const [ Veriotp, setVeriotp ] = useState(false);
+  const [ Prosesverifikasi, setProsesverifikasi ] = useState(false);
+  const [ Emailotp, setEmailotp ] = useState<string | undefined>("");
+  const [ Kodeotp, setKodeotp ] = useState("");
+
+  const verifikasiOtp = async () => 
+  {
+    let myotp = Kodeotp.trim();
+    if (myotp==="") {
+      Alert.alert("Ooops","Kode OTP harus diisi");
+      return;
+    }
+    setProsesverifikasi(true);
+    try {
+      let updatedSignIn = await signIn.mfa.verifyEmailCode({
+        code: myotp,
+      });
+      if (updatedSignIn.error === null) {
+        if (typeof signIn.finalize === 'function') {
+          await signIn.finalize();
+        } 
+        else if (setActive && signIn.createdSessionId) {
+          await setActive({ session: signIn.createdSessionId });
+        }
+        setProsesverifikasi(false);
+        await setVari("v_msk_eml",vemail);
+        await setVari("v_msk_pww",vpww);
+        router.replace('/(tabs)/profile');
+      }
+      else {
+        console.log("status",updatedSignIn);
+        Alert.alert("Error","Verifikasi gagal, coba teliti kembali kode yang dimasukkan");
+        setProsesverifikasi(false);
+      }
+      
+    }
+    catch (err:any) {
+      Alert.alert("Error","Verifikasi gagal, coba teliti kembali kode yang dimasukkan");
+      setProsesverifikasi(false);
+    }
+  }
 
   const handleLoginAct = async () => 
   {
@@ -54,9 +99,33 @@ const AuthScreen = () => {
       if (setActive) {
         await setActive({ session: signIn.createdSessionId });
       } 
-      setprocLogin(false);
-      router.push('/(tabs)/profile');
+      // Simpan untuk next login
+      await setVari("v_msk_eml",vemail);
+      await setVari("v_msk_pww",vpww);
+      
+      router.replace('/(tabs)/profile');
     }
+
+    else if (signIn.status === 'needs_client_trust') {
+      const emailSecondFactor = signIn?.supportedSecondFactors?.find(
+        (factor): factor is EmailCodeSecondFactor => factor.strategy === 'email_code'
+      );
+      setEmailotp(emailSecondFactor?.safeIdentifier);
+
+      // Kirim otp ke email
+      try {
+        await signIn.mfa.sendEmailCode();
+        setVeriotp(true);
+      }
+      catch {
+        Alert.alert("Error OTP","Gagal mencoba mengirim otp ke email user");
+      }
+    }
+
+    else {
+      console.log("Gagal: ",signIn.status);
+    }
+    setprocLogin(false);
   };
 
   const loadKonfLogin = (async ()=>{
@@ -88,6 +157,8 @@ const AuthScreen = () => {
       resizeMode="contain"
       />
 
+    { !Veriotp ? (
+
       <View className='gap-2 mt-12'>
         {/* GOOGLE SIGN IN */}
         <TouchableOpacity
@@ -115,34 +186,39 @@ const AuthScreen = () => {
         </TouchableOpacity>
 
       </View>
+    ) : (
+      <View></View>
+    )}
 
-    <View className='gap-2 mt-10'>
-      {/* ISI EMAIL */}
-      <View className="mb-3 w-80">
-        <Text className="text-black font-semibold mb-2">Email</Text>
-        <TextInput
-          className="bg-white text-black px-4 py-4 rounded-2xl text-lg border border-black"
-          placeholder="alamat@email.com"
-          placeholderTextColor="#666"
-          autoCapitalize="none"
-          value= {vemail}
-          onChangeText={(email) => setVemail(email)}
-        />
-      </View>
+    { !Veriotp ? (
 
-      {/* ISI PASSWORD */}
-      <View className="mb-3 w-80">
-        <Text className="text-black font-semibold mb-2">Password</Text>
-        <TextInput
-          className="bg-white text-black px-4 py-4 rounded-2xl text-lg border border-black"
-          placeholder="Masukkan password"
-          secureTextEntry={true}
-          autoCapitalize="none"
-          autoCorrect={false}
-          value= {vpww}
-          onChangeText={(pww) => setVpww(pww)}
-        />
-      </View>
+      <View className='gap-2 mt-10'>
+        {/* ISI EMAIL */}
+        <View className="mb-3 w-80">
+          <Text className="text-black font-semibold mb-2">Email</Text>
+          <TextInput
+            className="bg-white text-black px-4 py-4 rounded-2xl text-lg border border-black"
+            placeholder="alamat@email.com"
+            placeholderTextColor="#666"
+            autoCapitalize="none"
+            value= {vemail}
+            onChangeText={(email) => setVemail(email)}
+          />
+        </View>
+
+        {/* ISI PASSWORD */}
+        <View className="mb-3 w-80">
+          <Text className="text-black font-semibold mb-2">Password</Text>
+          <TextInput
+            className="bg-white text-black px-4 py-4 rounded-2xl text-lg border border-black"
+            placeholder="Masukkan password"
+            secureTextEntry={true}
+            autoCapitalize="none"
+            autoCorrect={false}
+            value= {vpww}
+            onChangeText={(pww) => setVpww(pww)}
+          />
+        </View>
 
         <TouchableOpacity
           className="bg-primary-light rounded-xl overflow-hidden py-3 px-10 mb-5"
@@ -160,18 +236,56 @@ const AuthScreen = () => {
           ) } 
         </TouchableOpacity>
 
-      <View className='flex-row justify-between items-center'>
-        <Text className='text-lg'>Belum punya akun ?</Text>
-        <TouchableOpacity
-          className="bg-white border border-sky-700 rounded-lg overflow-hidden py-3 px-2"
-          activeOpacity={0.5}
-          onPress={()=>{router.push("/sign-up")}}
-        >
-          <Text className="text-sky-700 text-lg font-bold text-center">Mendaftar</Text>
-        </TouchableOpacity>
-
+        <View className='flex-row justify-between items-center'>
+          <Text className='text-lg'>Belum punya akun ?</Text>
+          <TouchableOpacity
+            className="bg-white border border-sky-700 rounded-lg overflow-hidden py-3 px-2"
+            activeOpacity={0.5}
+            onPress={()=>{router.push("/sign-up")}}
+          >
+            <Text className="text-sky-700 text-lg font-bold text-center">Mendaftar</Text>
+          </TouchableOpacity>
+        </View>
       </View>
+    ) : (
+
+      <View className='px-10 w-400px'>
+        <View className="mb-8">
+          <View className='mb-2 '>
+            <Text className="text-black font-normal text-center text-lg mr-2">
+              Login dari perangkat baru memerlukan verifikasi email. Masukkan kode 
+              yang telah dikirimkan ke email {Emailotp}</Text>
+          </View>
+          <TextInput
+            className="bg-white text-black px-4 py-4 rounded-2xl text-xl border border-black"
+            placeholder="Masukkan Kode"
+            placeholderTextColor="#666"
+            keyboardType='numeric'
+            value= {Kodeotp}
+            onChangeText={(kode) => setKodeotp(kode)}
+            editable={!Prosesverifikasi}
+          />
+      </View>
+      <TouchableOpacity
+        className="bg-sky-700 rounded-xl overflow-hidden py-4 px-10 mb-5"
+        activeOpacity={0.5}
+        disabled = {Prosesverifikasi}
+        onPress={verifikasiOtp}
+      >
+        { !Prosesverifikasi ? (
+          <Text className="text-white text-xl font-bold text-center">Verifikasi</Text>
+        ) : (
+          <View className='flex-row gap-4 justify-center'>
+            <ActivityIndicator size={"small"} color="#fff" />
+            <Text className="text-white text-xl text-center">Memproses...</Text>
+          </View>
+        ) }
+        
+      </TouchableOpacity>
     </View>
+
+    ) }
+
       <Text className="text-center text-gray-500 text-xs leading-4 mt-6 px-8">
         Dengan Mendaftar berarti anda setuju dengan  <Text className="text-blue-500">Ketentuan</Text>
         {" dan "}

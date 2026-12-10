@@ -15,7 +15,7 @@ interface tipeTIC {
 const TextInputCart = ({defVal,prodId,namaBrg,dynEvent}:tipeTIC) => {
 
   // Wajib, gunakan Hooks dalam body yg akan di export
-  const[textVal,setTextVal] = useState('')
+  const[textVal,setTextVal] = useState(defVal);
 
   const handleQuantityChange = (inc:'+'|'-') => {
   const newQuantity = (inc==='+') ? Number(textVal) + 1 : (Number(textVal) - 1);
@@ -74,10 +74,10 @@ const TextInputCart = ({defVal,prodId,namaBrg,dynEvent}:tipeTIC) => {
     handleDynEvent('updateQuantity',prodId,Number(debJml));
   },[debJml])
 
-  // Init jumlah default
-  useEffect(()=>{
-    setTextVal(defVal)
-  },[])
+  // Init jumlah default (default langsung dimasukkan useState())
+  // useEffect(()=>{
+  //   setTextVal(defVal)
+  // },[])
 
   return (
   <View className="flex-row mx-4 min-w-[36px] items-center">

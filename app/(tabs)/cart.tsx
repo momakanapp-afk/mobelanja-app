@@ -3,35 +3,52 @@ import TextInputCart from "@/components/TextInputCart";
 import useCart from "@/hooks/useCart";
 import { useApi } from "@/lib/api";
 import { formatRupiah } from "@/lib/utils";
-import { CartItem } from "@/types";
+import { CartItem, LsToko } from "@/types";
 import { useAuth } from "@clerk/expo";
 import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import { useRouter } from "expo-router";
-import { useEffect, useState } from "react";
-import { ActivityIndicator, ScrollView, Text, TouchableOpacity, View } from "react-native";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { ActivityIndicator, FlatList, ScrollView, Text, TouchableOpacity, View } from "react-native";
 import { ToastContainer } from "rn-toastify";
 
-
+type parUpd = {
+  prodId: string;
+  tokoId: string;
+  qty: number;
+}
 
 // +++++++++ MAIN SCREEN EXPORT
 const CartScreen = () => {
   
   const { isLoaded, isSignedIn } = useAuth();
-  const {cart,isLoading,isError,isAddingToCart,syncCart,inSyncProcess
-  } = useCart();
-  const[CartItems,setCartItems] = useState<CartItem[]>();
 
-  // const { addresses } = useAddresses();
-  // const [addressModalVisible, setAddressModalVisible] = useState(false);
+  const {cart,isLoading,isError,cartLoaded,isReloadCart,shopLoaded,invalidateCart,
+    updateCart,reloadCart,delCart, } = useCart();
+
+  const [CartItems,setCartItems] = useState<CartItem[] | []>([]);
+  const [selectedShop,setselectedShop] = useState("");
+  const [listShop,setlistShop] = useState<LsToko | []>([]);
+  const itemDiupdate = useRef<parUpd>(null)
 
   const api = useApi();
 
-  // render ulang saat invalidate addToCart terpicu
+  // render ulang 
   useEffect(()=>{
-    setCartItems(cart?.items)
-  },[cart])
+    if (isReloadCart) return;
+    if (cartLoaded===null) return;
+    setCartItems(cartLoaded.items);
+    console.log("useEffect RELOAD render !");
+  },[cartLoaded])
 
+  // Init render
+  useEffect(()=>{
+    if (Array.isArray(cart?.cart?.items)) {
+      setCartItems(cart.cart.items); 
+      if (cart?.cart) setselectedShop(cart.cart.tokoId);
+      console.log("useEffect INIT render !");
+    }
+  },[cart]);
 
   // Operasi SUM perkalian antar properti (price * qty)
   // acc: accumulator
@@ -39,24 +56,50 @@ const CartScreen = () => {
     (acc, item) => acc + item.product.price * item.quantity, 0
   );
 
-  // Gunakan pergerakan total untuk sync server 
-  useEffect(()=>{
-    if (CartItems) syncCart(CartItems)
-  },[total]);
+  // Gunakan pergerakan total untuk sync server (ERROR SYNC DELETE)
+  // useEffect(()=>{
+  //   if (CartItems) syncCart({payload:CartItems,idToko:selectedShop})
+  // },[total]);
 
   const jmlTotal = CartItems?.length ?? 0
 
   // Dynamic event kiriman kontrol TextInputCart
-  const handleDynEvent = (ev:string, pid:string, qty:number)=>{
-    if (ev==='removeFromCart') locRemoveFromCart(pid)
-    if (ev==='updateQuantity') locUpdateQuantity({productId:pid,quantity:qty})
+  const handleDynEvent = (ev:string, pid:string, qty:number)=> {
+    if (ev==='removeFromCart') {
+      locRemoveFromCart(pid);
+      delCart({productId:pid,tokoId:selectedShop});
+    }
+    if (ev==='updateQuantity') {
+      locUpdateQuantity({productId:pid,quantity:qty});
+      // Rapid upd counter
+      if (selectedShop!=="") {
+        itemDiupdate.current = {prodId:pid,tokoId:selectedShop,qty:qty};
+      }
+    }
   }
+
+  // Gunakan pergerakan total mencegah too rapid sync
+  useEffect(()=>{
+    if (itemDiupdate.current) {
+      updateCart(itemDiupdate.current);
+      console.log("Upd qty sync to backend !");
+    } 
+  },[total]);
+
+  // Radar keranjang kosong (reload/invalidate)
+  useEffect(()=>{
+    if (CartItems.length===0) {
+      invalidateCart();
+    }
+      
+  },[CartItems]);
+
 
   // Update qty local state (contoh parameter json)
   const locUpdateQuantity = ({productId,quantity}:{productId:string;quantity:number})=> 
   {
     let updatedItem : CartItem | undefined;
-    
+     
     // Operasi edit pada local collection
     setCartItems((prev) =>
       // Coalesce operator (??) jika prev undefinded
@@ -76,6 +119,38 @@ const CartScreen = () => {
     setCartItems((prev) => (prev??[])
     .filter((item) => item.product._id !== prodId));
   }
+
+
+  const renderToko = useCallback ( ({item}:{item:LsToko}) => 
+    {
+      const isSelected = selectedShop===item._id
+      const handleSelectToko = async (idtoko:string) => {
+        setselectedShop(idtoko);
+        await reloadCart(idtoko);
+      }
+      return ( 
+      <TouchableOpacity
+        key={item._id}
+        disabled = {isSelected}
+        onPress={() => handleSelectToko(item._id)}
+      >
+        <View className={`mr-2 p-2 items-left rounded-xl border-2 
+        max-w-[150px]  h-[50px] flex-row items-center 
+          ${isSelected ? "border-primary bg-primary/25" : 
+            "border-surface bg-surface"}`}
+        >
+          <Image source={{uri:item.image}} 
+          className="bg-background-lighter" 
+          style = {{ width: 40, height: 40, borderRadius: 20 }}
+          contentFit="cover" />
+          <Text className={`text-sm leading-tight ml-2 
+          ${isSelected ? 'text-[#faa96f]' : 'text-text-primary' } `}
+          numberOfLines={2}
+          >{item.name}</Text> 
+        </View>
+      </TouchableOpacity> 
+    )},[selectedShop] );
+
  
   /**
    * INGAT !!!!
@@ -91,19 +166,34 @@ const CartScreen = () => {
   if (isError) {
     return <ErrorUI />;
   }
-  if (CartItems===undefined) return <EmptyUI />;
+  if (CartItems===undefined) {
+    console.log("CartItems undefined");
+    return <EmptyUI />;
+  }
   if (CartItems.length === 0) return <EmptyUI />;
   
-  
-
-
 
   return (
     <SafeScreen>
-      <Text className="px-6 pb-5 text-primary text-xl font-bold tracking-tight">
-        Keranjang belanja
-      </Text>
 
+      <View className="px-6 py-4 border-b border-surface flex-row items-center">
+        <Text className="text-primary text-xl font-bold">Keranjang Belanja</Text>
+      </View>
+
+      {/* DAFTAR TOKO */}
+      <View className="px-6 my-5"> 
+        <FlatList
+          data={cart?.shop}
+          renderItem={renderToko}
+          keyExtractor={(item) => item._id}
+          horizontal={true} 
+          showsHorizontalScrollIndicator={false}
+          contentContainerClassName='mb-2'
+        />
+      </View>
+
+      { !isReloadCart ? (
+      
       <ScrollView
         className="flex-1"
         showsVerticalScrollIndicator={false}
@@ -112,6 +202,7 @@ const CartScreen = () => {
         <View className="px-6 gap-2">
 
           { CartItems.map((item) => {
+          
             return (
               <View key={item._id} className="bg-surface rounded-3xl overflow-hidden ">
 
@@ -170,6 +261,10 @@ const CartScreen = () => {
         </View>
 
       </ScrollView>
+
+      ) : (
+        <LoadingUI />
+      ) }
 
       <View
         className="absolute bottom-0 left-0 right-0 bg-background/95 border-t

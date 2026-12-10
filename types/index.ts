@@ -98,6 +98,7 @@ export interface Review {
 export interface Cart {
   _id: string;
   clerkId: string;
+  tokoId: string;
   subTotal: number;
   items: CartItem[];
 }

@@ -21,7 +21,7 @@ const daftarScreen = () => {
   const [procVeri,setprocVeri] = useState(false);
   const [procSignup,setprocSignup] = useState(false);
 
-  const {getVari,setVari}  = useLocalConf();
+  const {setVari}  = useLocalConf();
   const { getToken } = useAuth();
   
   const handleSignUp = async () => 

@@ -21,9 +21,8 @@ const MENU_ITEMS = [
 
 const ProfileScreen = () => 
 {
-  const { signOut } = useAuth();
   const { user } = useUser();
-  const { isLoaded, isSignedIn } = useAuth();
+  const { isLoaded, isSignedIn, signOut } = useAuth();
 
   const handleMenuPress = (action: (typeof MENU_ITEMS)[number]["action"]) => {
     router.push(action);
@@ -275,7 +274,7 @@ function LoadingUI() {
   return (
     <View className="flex-1 bg-background items-center justify-center">
       <ActivityIndicator size="large" color="#00D9FF" />
-      <Text className="text-text-secondary mt-4">Memuat keranjang belanja</Text>
+      <Text className="text-text-secondary mt-4">Memuat Profil Pengguna</Text>
     </View>
   );
 }
