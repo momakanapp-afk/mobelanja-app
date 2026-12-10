@@ -1,62 +1,105 @@
 import { useApi } from "@/lib/api";
-import { Cart, CartItem } from "@/types";
+import { Cart, CartItem, LsToko } from "@/types";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRef } from "react";
 
+type parAddCart = {
+  productId: string;
+  tokoId: string;
+}
+type parSync = {
+  payload: CartItem[];
+  idToko: string;
+}
+type parUpd = {
+  prodId: string;
+  tokoId: string;
+  qty: number;
+}
 
 const useCart = () => 
 {
   const api = useApi();
   const queryClient = useQueryClient();
+  const prosesAddCart = useRef("");
+  const cartReload = useRef<Cart|null>(null);
+  const shopReload = useRef<LsToko[]|[]>([]);
 
-  const { data: cart, isLoading, isError } = useQuery({
+  const { data:cart, isLoading, isError } = useQuery({
     queryKey: ["cart"],
     queryFn: async () => {
-      const { data } = await api.get<{cart:Cart}>("/cart.php");
-      return data.cart;
+      const { data } = await api.get<{cart:Cart,shop:LsToko[]}>("/cart.php");
+      return data;
     },
     // staleTime: 1000 * 60 * 1, // Data dianggap fresh selama 1 menit
   });
 
-  const prosesAddCart = useRef("");
+  
   const addToCartMutation = useMutation({
-    mutationFn: async ({ productId }: { productId: string }) => {
+    mutationFn: async ({ productId,tokoId }: parAddCart) => {
       prosesAddCart.current = productId;
       const { data } = await api.post<{ cart: Cart }>("/cart.php", {
-        'id':  productId,
+        'id': productId,
+        'tokoId': tokoId,
         'act': 'addCart'
       });
-      return data.cart;
     },
     onSuccess: () => {
       prosesAddCart.current = '';
-      queryClient.invalidateQueries({ queryKey: ["cart"] });
+      queryClient.invalidateQueries({ queryKey: ["cart"], exact:true });
+    }
+  });
+  
+  const deleteCartMutation = useMutation({
+    mutationFn: async ({ productId,tokoId }: parAddCart) => {
+      const { data } = await api.post<{ cart: Cart,shop:LsToko[] }>("/cart.php", {
+        'id':  productId,
+        'tokoId':  tokoId,
+        'act': 'delCart'
+      });
+    },
+  });
+  
+  // Hanya update backend, tidak perlu mengembalikan data dari server
+  const updateCartMutation = useMutation({
+    mutationFn: async ({ prodId,tokoId,qty }: parUpd) => {
+      const { data } = await api.post<{ cart: Cart }>("/cart.php", {
+        'id':  prodId,
+        'tokoId':  tokoId,
+        'qty': qty,
+        'act': 'updCart'
+      });
     }
   });
 
-  const syncCartToBackend = useMutation({
-    mutationFn: async (payload:CartItem[]) => {
+
+  const loadCartShop = useMutation({
+    mutationFn: async (tokoid:string) => {
       const {data} = await api.post<{cart:Cart}>("/cart.php",{
-        cartlist:payload,
-        act: 'syncCart',
+        tokoId: tokoid,
+        act: 'loadShop',
       });
-      return data.cart
+      cartReload.current = data.cart;
     },
-    onSuccess: () => {
-      // Jangan berikan invalidate karena rapid sync to server
-      // setiap perubahan pada cart list
-    }
   })
 
+  const invalidateCart = () => {
+    queryClient.invalidateQueries({ queryKey: ["cart"], exact:true });
+  }
+
   return {
-    cart,
+    cart: cart,
+    cartLoaded: cartReload.current,
+    shopLoaded: shopReload.current,
     isLoading,
     isError,
     addToCart: addToCartMutation.mutate,
+    reloadCart: loadCartShop.mutate,
+    updateCart: updateCartMutation.mutate,
+    delCart: deleteCartMutation.mutate,
     isAddingToCart: prosesAddCart.current,
-    syncCart: syncCartToBackend.mutate,
-    inSyncProcess: syncCartToBackend.isPending,
-    inSyncSuccess: syncCartToBackend.isSuccess,
+    isReloadCart: loadCartShop.isPending,
+    invalidateCart
   };
 };
 export default useCart;

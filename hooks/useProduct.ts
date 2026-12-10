@@ -11,14 +11,14 @@ export const useProduct = (productId: string) => {
       const { data } = await api.post<{produk:Product}>(`/product.php`,{
         id:productId
       });
-      return data;
+      return data.produk;
     },
     // Supaya tidak langsung memanggil data saat parameter id belum ada
     enabled: !!productId,
   });
 
   return {
-    product: result.data?.produk,
+    product: result.data,
     isLoading: result.isLoading,
     isError: result.isError
   };

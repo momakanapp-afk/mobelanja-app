@@ -3,7 +3,6 @@
     "name": "MoBelanja",
     "slug": "mobelanja",
     "jsEngine": "hermes",
-    "version": "1.0.4",
     "orientation": "portrait",
     "icon": "./assets/images/ico_app.png",
     "scheme": "mobelanja",
@@ -11,7 +10,7 @@
     "backgroundColor": "#121212",
     "android": {
       "package": "com.momakanapp.mobelanja",
-      "versionCode": 2,
+      "versionCode": 3,
       "jsEngine": "hermes",
       "adaptiveIcon": {
         "backgroundColor": "#1B1818",
@@ -32,14 +31,26 @@
     "plugins": [
       "expo-router",
       [
+        "expo-build-properties",
+        {
+          "android": {
+            "minSdkVersion": 24,
+            "buildArchs": [
+              "arm64-v8a",
+              "armeabi-v7a"
+            ]
+          }
+        }
+      ],
+      [
         "expo-splash-screen",
         {
-          "image": "./assets/images/icon_mo-splash.png",
+          "image": "./assets/images/ico_app.png",
           "imageWidth": 200,
           "resizeMode": "contain",
-          "backgroundColor": "#000e57",
+          "backgroundColor": "#fff",
           "dark": {
-            "backgroundColor": "#000e57"
+            "backgroundColor": "#fff"
           }
         }
       ],
@@ -52,7 +63,9 @@
       ],
       "@clerk/expo",
       "expo-secure-store",
-      "expo-web-browser"
+      "expo-web-browser",
+      "expo-build-properties",
+      "expo-sqlite"
     ],
     "experiments": {
       "typedRoutes": true,

@@ -6,7 +6,7 @@ import useProducts from '@/hooks/useProducts';
 import { useApi } from '@/lib/api';
 import { LsToko, Product } from '@/types';
 import { Ionicons } from '@expo/vector-icons';
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   FlatList, Image,
   Text,
@@ -20,6 +20,9 @@ const MarketScreen = () =>
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [displayProd, setDisplayProd] = useState<Product[]>();
   const { data: dataprod, isLoading, isError, error } = useProducts();
+  const { isAddingToCart, addToCart } = useCart();
+  const toast = useToast();
+
 
   // Init all product
   useEffect (() => {
@@ -68,13 +71,14 @@ const MarketScreen = () =>
   }
   
   // Parameter adalah masing2 item dalam array list {item}
-  const renderToko = useCallback ( ({item}:{item:LsToko}) => {
+  const renderToko = useCallback ( ({item}:{item:LsToko}) => 
+  {
     const isSelected = selectedCategory===item._id
     return ( <TouchableOpacity
       key={item._id}
       onPress={() => setSelectedCategory(item._id)}
     >
-      <View className={`mr-4 p-2 items-left rounded-xl border-2 
+      <View className={`mr-2 p-2 items-left rounded-xl border-2 
       max-w-[150px]  h-[50px] flex-row items-center 
         ${isSelected ? "border-primary bg-primary/25" : 
           "border-surface bg-surface"}`}
@@ -89,15 +93,6 @@ const MarketScreen = () =>
     </TouchableOpacity> 
   )},[selectedCategory] );
 
-  const refListToko = useRef<FlatList<any>>(null);
-  const scrollToIndex = (idx:number) => {
-    if (idx < 1) return;
-    refListToko.current?.scrollToIndex({
-      index: idx,
-      animated: true,
-    });
-  };
-
   // const renderHeader = () => (
     
   // );
@@ -107,17 +102,15 @@ const MarketScreen = () =>
   }
 
   // ADD TO CART HANDLE
-  const toast = useToast();
   const masuKeranjang = (barang:string) => {
     toast.success('Ditambah ke keranjang belanja', {
       title: barang,
       duration: 3500,
     });
   };
-  const { isAddingToCart, addToCart } = useCart();
-  const handleAddToCart = (productId: string, productName: string) => {
+  const hndAddToCart = (productId:string, productName:string, tokoId:string) => {
     addToCart(
-      { productId },
+      { productId,tokoId },   // desctr: par fn = named par di addToCart
       {
         onSuccess: () =>  masuKeranjang(productName),
         onError: (error: any) => {
@@ -167,27 +160,23 @@ const MarketScreen = () =>
 
       {/* LIST TOKO HORIZONTAL */}
     <View className='flex-row'>
+
+      {/* SEMUA TOKO */}
       <TouchableOpacity
         onPress={() => setSelectedCategory('All')}
         className='ml-2'
       >
-        <View className={`mr-4 p-2 items-center rounded-xl justify-center border-2 
-        w-[100px] h-[50px] flex-row
+        <View className={`mr-2 p-2 items-center rounded-xl justify-center border-2 
+        w-[50px] h-[50px] flex-row
           ${selectedCategory==='All' ? "border-primary bg-primary/25" : 
             "border-surface bg-surface"}`}
         >
           <Ionicons name='grid' size={24} color={selectedCategory==='All' ? '#faa96f' : '#E3D3CC'} />
-          <Text className={`text-sm text-left leading-tight ml-2
-          ${selectedCategory==='All' ? 'text-[#faa96f]' : 'text-text-primary' } `}
-          numberOfLines={2}
-          >Semua
-          </Text> 
         </View>
       </TouchableOpacity> 
       
       <View className='flex-1'>
         <FlatList
-          ref={refListToko}
           data={dataprod?.tlist}
           renderItem={renderToko}
           keyExtractor={(item) => item._id}
@@ -204,7 +193,7 @@ const MarketScreen = () =>
         isLoading={isLoading}
         isError = {isError} 
         // header={renderHeader}
-        handleAddToCart={handleAddToCart}
+        handleAddToCart={hndAddToCart}
         isAddingToCart={isAddingToCart}
       />
 

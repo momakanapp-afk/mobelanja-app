@@ -35,7 +35,7 @@ const ProductDetailScreen = () => {
   const handleAddToCart = () => {
     if (!product) return;
     addToCart(
-      { productId: product._id},
+      { productId: product._id, tokoId: product.toko_id},
       {
         onSuccess: () => {
           toast.success('Ditambah ke keranjang belanja', {
